@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nootle Translate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F6F3FA;
+    --panel: #FFFFFF;
+    --panel-soft: #ECE6FB;
+    --ink: #201A2B;
+    --ink-soft: #6C637E;
+    --primary: #5B3DF6;
+    --primary-dim: #EFE9FE;
+    --coral: #FF7A59;
+    --green: #16A37A;
+    --line: #E2DBF5;
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html{ scroll-behavior: smooth; }
+
+  body{
+    margin:0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Manrope', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ambient blobs */
+  .blob{
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(2px);
+    opacity: .35;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .blob--1{ width: 420px; height: 420px; background: radial-gradient(circle at 30% 30%, #C9B8FB, transparent 70%); top: -140px; left: -120px; }
+  .blob--2{ width: 360px; height: 360px; background: radial-gradient(circle at 60% 40%, #FFD1C2, transparent 70%); top: 260px; right: -140px; }
+  .blob--3{ width: 300px; height: 300px; background: radial-gradient(circle at 50% 50%, #BFF3DD, transparent 70%); bottom: -120px; left: 8%; }
+
+  @media (prefers-reduced-motion: no-preference){
+    .blob{ animation: drift 14s ease-in-out infinite; }
+    .blob--2{ animation-duration: 18s; animation-delay: -4s; }
+    .blob--3{ animation-duration: 22s; animation-delay: -9s; }
+  }
+  @keyframes drift{
+    0%,100%{ transform: translate(0,0) scale(1); }
+    50%{ transform: translate(20px,-24px) scale(1.06); }
+  }
+
+  .wrap{ position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+  /* header */
+  header{ display:flex; align-items:center; justify-content:space-between; padding: 28px 0 8px; }
+
+  .logo{ display:flex; align-items:center; gap:10px; font-family:'Baloo 2', sans-serif; font-weight:800; font-size: 28px; letter-spacing: -0.5px; }
+  .logo svg{ display:block; }
+
+  nav{ display:flex; align-items:center; gap: 28px; }
+  nav a{ color: var(--ink-soft); text-decoration:none; font-weight:600; font-size: 15px; transition: color .15s ease; }
+  nav a:hover{ color: var(--ink); }
+  nav a.current{ color: var(--primary); }
+
+  .signin{
+    background: var(--ink);
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: transform .15s ease, background .15s ease;
+  }
+  .signin:hover{ background: var(--primary); transform: translateY(-1px); }
+
+  .navtoggle{ display:none; }
+
+  /* hero */
+  .hero{ text-align:center; padding: 46px 0 30px; }
+  .hero h1{
+    font-family:'Baloo 2', sans-serif;
+    font-weight: 700;
+    font-size: clamp(30px, 4.5vw, 46px);
+    margin: 0 0 10px;
+    line-height: 1.05;
+  }
+  .hero h1 .hl{ color: var(--primary); }
+  .hero p{ color: var(--ink-soft); font-size: 17px; margin: 0; }
+
+  /* language bar */
+  .langbar{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 10px;
+    margin: 30px 0 18px;
+    flex-wrap: wrap;
+  }
+  .langpill{
+    display:flex; align-items:center; gap: 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 6px 6px 18px;
+  }
+  .langpill select{
+    appearance:none; border:none; background:transparent;
+    font-family:'Manrope'; font-weight:700; font-size:15px; color: var(--ink);
+    padding: 8px 30px 8px 0;
+    cursor:pointer;
+  }
+  .langpill{ position:relative; }
+  .langpill::after{
+    content:"";
+    position:absolute; right: 60px; top:50%; transform: translateY(-55%);
+    width:8px; height:8px; border-right:2px solid var(--ink-soft); border-bottom:2px solid var(--ink-soft);
+    rotate: 45deg; pointer-events:none;
+  }
+  .langpill .miniswap{
+    width:34px; height:34px; border-radius:50%;
+    background: var(--primary-dim); color: var(--primary);
+    border:none; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; flex-shrink:0;
+    display:none;
+  }
+
+  .swap-center{
+    width:46px; height:46px; border-radius:50%;
+    background: var(--primary); color:#fff; border:none;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; box-shadow: 0 8px 20px rgba(91,61,246,.35);
+    transition: transform .2s ease, background .2s ease;
+    flex-shrink:0;
+  }
+  .swap-center:hover{ transform: rotate(180deg); background:#4C2FE0; }
+
+  /* translate panel */
+  .panel{
+    position:relative;
+    background: var(--panel);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 60px -30px rgba(32,26,43,.25);
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    overflow:hidden;
+  }
+  .pane{ padding: 26px 26px 20px; display:flex; flex-direction:column; min-height: 260px; }
+  .pane + .pane{ border-left: 1px solid var(--line); background: #FCFBFF; }
+
+  .pane textarea{
+    flex:1;
+    border:none; outline:none; resize:none;
+    background:transparent;
+    font-family:'Manrope'; font-size: 19px; line-height:1.5; color: var(--ink);
+    font-weight:500;
+  }
+  .pane textarea::placeholder{ color: #B4ACC7; }
+
+  .pane-foot{
+    display:flex; align-items:center; justify-content:space-between;
+    padding-top: 14px; border-top: 1px solid var(--line); margin-top: 10px;
+  }
+  .iconbtn{
+    width:34px; height:34px; border-radius:50%;
+    border:none; background: var(--panel-soft); color: var(--ink);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .iconbtn:hover{ background: var(--primary); color:#fff; }
+  .iconrow{ display:flex; gap:8px; }
+  .charcount{ font-size: 12px; color: var(--ink-soft); font-weight:600; }
+
+  .center-divider{
+    position:absolute; left:50%; top:0; bottom:0; transform:translateX(-50%);
+    display:flex; align-items:center; z-index: 2; pointer-events:none;
+  }
+  .center-divider .swap-center{ pointer-events:auto; }
+
+  /* mobile swap sits differently */
+  @media (max-width: 720px){
+    .panel{ grid-template-columns: 1fr; }
+    .pane + .pane{ border-left:none; border-top:1px solid var(--line); }
+    .center-divider{ left:auto; right: 22px; top: 44%; transform: translateY(-50%); }
+  }
+
+  /* chips */
+  .chips{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin: 26px 0 6px; }
+  .chip{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13.5px; font-weight:600; color: var(--ink-soft);
+    cursor:pointer;
+    transition: all .15s ease;
+  }
+  .chip:hover{ border-color: var(--primary); color: var(--primary); background: var(--primary-dim); }
+
+  .hint{ text-align:center; color: var(--ink-soft); font-size: 13px; margin: 18px 0 0; }
+  .hint b{ color: var(--coral); }
+
+  /* feature cards */
+  .features{
+    display:grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+    margin: 64px 0 40px;
+  }
+  .feature{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 26px 22px;
+  }
+  .feature .fico{
+    width:44px; height:44px; border-radius: 14px;
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom: 16px;
+  }
+  .feature:nth-child(1) .fico{ background:#EFE9FE; color: var(--primary); }
+  .feature:nth-child(2) .fico{ background:#FFE7DE; color: var(--coral); }
+  .feature:nth-child(3) .fico{ background:#DBF6EC; color: var(--green); }
+  .feature h3{ font-family:'Baloo 2'; font-size:18px; margin: 0 0 6px; }
+  .feature p{ margin:0; color: var(--ink-soft); font-size: 14px; line-height:1.5; }
+
+  @media (max-width: 720px){
+    .features{ grid-template-columns: 1fr; }
+    nav{ display:none; }
+  }
+
+  footer{
+    text-align:center; padding: 30px 0 50px; color: var(--ink-soft); font-size: 13px;
+    position:relative; z-index:1;
+  }
+  footer .fblob{ display:inline-flex; vertical-align:middle; margin-right:6px; }
+</style>
+</head>
+<body>
+
+<div class="blob blob--1"></div>
+<div class="blob blob--2"></div>
+<div class="blob blob--3"></div>
+
+<div class="wrap">
+
+  <header>
+    <div class="logo">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+        <circle cx="17" cy="17" r="17" fill="#5B3DF6"/>
+        <circle cx="12" cy="16" r="3.4" fill="#fff"/>
+        <circle cx="22" cy="16" r="3.4" fill="#fff"/>
+        <circle cx="12.8" cy="16.6" r="1.5" fill="#201A2B"/>
+        <circle cx="22.8" cy="16.6" r="1.5" fill="#201A2B"/>
+        <path d="M12 23c1.6 1.6 8.4 1.6 10 0" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      Nootle
+    </div>
+    <nav>
+      <a href="#" class="current">Text</a>
+      <a href="#">Documents</a>
+      <a href="#">Websites</a>
+      <a href="#">About</a>
+    </nav>
+    <button class="signin">Sign in</button>
+  </header>
+
+  <section class="hero">
+    <h1>Say it in <span class="hl">any</span> language,<br>nootle it into another.</h1>
+    <p>Type a phrase, pick a language, and watch it shape-shift.</p>
+  </section>
+
+  <div class="langbar">
+    <div class="langpill">
+      <select id="fromLang">
+        <option value="auto">Detect language</option>
+        <option value="en" selected>English</option>
+        <option value="es">Spanish</option>
+        <option value="fr">French</option>
+        <option value="de">German</option>
+        <option value="ja">Japanese</option>
+        <option value="it">Italian</option>
+      </select>
+    </div>
+    <button class="swap-center" id="swapTop" aria-label="Swap languages" title="Swap languages">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
+    </button>
+    <div class="langpill">
+      <select id="toLang">
+        <option value="es" selected>Spanish</option>
+        <option value="en">English</option>
+        <option value="fr">French</option>
+        <option value="de">German</option>
+        <option value="ja">Japanese</option>
+        <option value="it">Italian</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="pane">
+      <textarea id="sourceText" placeholder="Type something… try 'hello' or 'thank you'" maxlength="400"></textarea>
+      <div class="pane-foot">
+        <span class="charcount"><span id="charN">0</span>/400</span>
+        <div class="iconrow">
+          <button class="iconbtn" title="Listen" id="listenSrc">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+          </button>
+          <button class="iconbtn" title="Clear" id="clearSrc">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="pane">
+      <textarea id="targetText" placeholder="Translation appears here" readonly></textarea>
+      <div class="pane-foot">
+        <span class="charcount" id="statusMsg">Ready</span>
+        <div class="iconrow">
+          <button class="iconbtn" title="Listen" id="listenTgt">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+          </button>
+          <button class="iconbtn" title="Copy" id="copyTgt">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="center-divider">
+      <button class="swap-center" id="swapMid" aria-label="Swap text" title="Swap text">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="chips">
+    <div class="chip" data-phrase="hello">hello</div>
+    <div class="chip" data-phrase="thank you">thank you</div>
+    <div class="chip" data-phrase="good morning">good morning</div>
+    <div class="chip" data-phrase="how are you">how are you</div>
+    <div class="chip" data-phrase="goodbye">goodbye</div>
+    <div class="chip" data-phrase="please">please</div>
+  </div>
+
+  <p class="hint">This is a design demo — Nootle currently knows <b>a small starter phrasebook</b>, not the whole internet yet.</p>
+
+  <div class="features">
+    <div class="feature">
+      <div class="fico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h11M9 3v2M13 5c-1 4.5-4 7.5-8 9.5M6 9c1.5 2.5 4 4.5 6.5 5.5M15 21l4-9 4 9M17 18h4"/></svg></div>
+      <h3>Text translation</h3>
+      <p>Type or paste up to 400 characters and get an instant result, formatted the way you wrote it.</p>
+    </div>
+    <div class="feature">
+      <div class="fico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 2h6l1 3h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3l1-3Z"/><circle cx="12" cy="13" r="4"/></svg></div>
+      <h3>Document mode</h3>
+      <p>Drop in a file and keep the layout intact while the words underneath change language.</p>
+    </div>
+    <div class="feature">
+      <div class="fico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
+      <h3>Website mode</h3>
+      <p>Paste a link and browse the page in your language, one tab at a time.</p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <span class="fblob">
+    <svg width="16" height="16" viewBox="0 0 34 34" fill="none">
+      <circle cx="17" cy="17" r="17" fill="#5B3DF6"/>
+      <circle cx="12" cy="16" r="3" fill="#fff"/><circle cx="22" cy="16" r="3" fill="#fff"/>
+    </svg>
+  </span>
+  Nootle Translate — a little language creature, still learning new words.
+</footer>
+
+<script>
+  // ---- tiny starter phrasebook (demo only, not a real translation engine) ----
+  const phrasebook = {
+    "hello":        { es:"hola", fr:"bonjour", de:"hallo", ja:"こんにちは", it:"ciao" },
+    "thank you":    { es:"gracias", fr:"merci", de:"danke", ja:"ありがとう", it:"grazie" },
+    "good morning": { es:"buenos días", fr:"bonjour", de:"guten morgen", ja:"おはよう", it:"buongiorno" },
+    "how are you":  { es:"¿cómo estás?", fr:"comment ça va ?", de:"wie geht's?", ja:"元気ですか？", it:"come stai?" },
+    "goodbye":      { es:"adiós", fr:"au revoir", de:"auf wiedersehen", ja:"さようなら", it:"arrivederci" },
+    "please":       { es:"por favor", fr:"s'il vous plaît", de:"bitte", ja:"お願いします", it:"per favore" },
+    "yes":          { es:"sí", fr:"oui", de:"ja", ja:"はい", it:"sì" },
+    "no":           { es:"no", fr:"non", de:"nein", ja:"いいえ", it:"no" },
+    "i love you":   { es:"te quiero", fr:"je t'aime", de:"ich liebe dich", ja:"愛してる", it:"ti amo" },
+    "good night":   { es:"buenas noches", fr:"bonne nuit", de:"gute nacht", ja:"おやすみ", it:"buonanotte" }
+  };
+  const langNames = { en:"English", es:"Spanish", fr:"French", de:"German", ja:"Japanese", it:"Italian", auto:"Detected" };
+
+  const sourceText = document.getElementById('sourceText');
+  const targetText = document.getElementById('targetText');
+  const charN = document.getElementById('charN');
+  const statusMsg = document.getElementById('statusMsg');
+  const fromLang = document.getElementById('fromLang');
+  const toLang = document.getElementById('toLang');
+
+  function runTranslate(){
+    const raw = sourceText.value.trim().toLowerCase();
+    charN.textContent = sourceText.value.length;
+    if(!raw){ targetText.value = ""; statusMsg.textContent = "Ready"; return; }
+
+    const target = toLang.value;
+    if(target === 'en'){
+      // reverse-lookup: find an english key whose translation matches raw in some language
+      for(const [en, translations] of Object.entries(phrasebook)){
+        if(Object.values(translations).includes(raw)){
+          targetText.value = en;
+          statusMsg.textContent = "Translated";
+          return;
+        }
+      }
+    }
+
+    if(phrasebook[raw] && phrasebook[raw][target]){
+      targetText.value = phrasebook[raw][target];
+      statusMsg.textContent = "Translated";
+    } else {
+      targetText.value = sourceText.value;
+      statusMsg.textContent = "Still learning that one — showing original 🌱";
+    }
+  }
+
+  sourceText.addEventListener('input', runTranslate);
+  toLang.addEventListener('change', runTranslate);
+  fromLang.addEventListener('change', runTranslate);
+
+  document.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      sourceText.value = chip.dataset.phrase;
+      runTranslate();
+      sourceText.focus();
+    });
+  });
+
+  function swapLangs(){
+    const f = fromLang.value, t = toLang.value;
+    if(f !== 'auto'){ toLang.value = f; }
+    fromLang.value = (t === 'auto') ? 'en' : t;
+    const s = sourceText.value, tg = targetText.value;
+    sourceText.value = tg;
+    runTranslate();
+  }
+  document.getElementById('swapTop').addEventListener('click', swapLangs);
+  document.getElementById('swapMid').addEventListener('click', swapLangs);
+
+  document.getElementById('clearSrc').addEventListener('click', ()=>{
+    sourceText.value=""; runTranslate(); sourceText.focus();
+  });
+
+  document.getElementById('copyTgt').addEventListener('click', ()=>{
+    if(!targetText.value) return;
+    navigator.clipboard.writeText(targetText.value).then(()=>{
+      statusMsg.textContent = "Copied!";
+      setTimeout(()=> statusMsg.textContent = "Translated", 1200);
+    });
+  });
+
+  function speak(text, langCode){
+    if(!('speechSynthesis' in window) || !text) return;
+    const u = new SpeechSynthesisUtterance(text);
+    const map = { en:'en-US', es:'es-ES', fr:'fr-FR', de:'de-DE', ja:'ja-JP', it:'it-IT' };
+    u.lang = map[langCode] || 'en-US';
+    speechSynthesis.speak(u);
+  }
+  document.getElementById('listenSrc').addEventListener('click', ()=> speak(sourceText.value, fromLang.value === 'auto' ? 'en' : fromLang.value));
+  document.getElementById('listenTgt').addEventListener('click', ()=> speak(targetText.value, toLang.value));
+</script>
+
+</body>
+</html>
